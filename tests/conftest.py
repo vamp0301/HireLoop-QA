@@ -128,6 +128,25 @@ def recruiter(make_user) -> Actor:
 
 
 @pytest.fixture
+def admin(server) -> Actor:
+    """Admins can't self-register; create one the way an operator would, with the CLI."""
+    if not server.db_path:
+        pytest.skip("creating an admin needs a local server (BASE_URL is set)")
+    payload = user_payload("admin")
+    subprocess.run(
+        [sys.executable, "-m", "app.cli", "create-admin", payload["email"], payload["name"],
+         "--password", payload["password"]],
+        cwd=ROOT, env=os.environ | {"HIRELOOP_DB": server.db_path}, check=True, capture_output=True,
+    )
+    client = ApiClient(server.url)
+    _clients.append(client)
+    login = client.login(payload["email"], payload["password"]).json()
+    client.authenticate(login["token"])
+    me = client.get("/api/me").json()
+    return Actor(client, me["id"], payload["email"], payload["password"], payload["name"], "admin")
+
+
+@pytest.fixture
 def make_job(recruiter):
     def _make(owner: Actor | None = None, **overrides) -> dict:
         resp = (owner or recruiter).client.create_job(**job_payload(**overrides))

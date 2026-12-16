@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     name          TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('seeker', 'recruiter')),
+    role          TEXT NOT NULL CHECK (role IN ('seeker', 'recruiter', 'admin')),
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS jobs (
@@ -58,6 +58,22 @@ def connect():
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _allow_admin_role(conn)
+
+
+def _allow_admin_role(conn) -> None:
+    """Databases created before the admin role keep the old CHECK; SQLite can't alter one,
+    so rebuild the users table in place (ids and foreign keys are preserved)."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'users'").fetchone()[0]
+    if "'admin'" in sql:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.executescript(
+        SCHEMA.split(";")[0].replace("IF NOT EXISTS users", "users_new") + ";"
+        "INSERT INTO users_new SELECT * FROM users; DROP TABLE users;"
+        "ALTER TABLE users_new RENAME TO users;"
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
 
 
 def reset_db() -> None:

@@ -3,54 +3,301 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HireLoop – Find your next job</title>
+  <title>HireLoop: find your next job</title>
+  <meta name="description" content="Search jobs by skill, city and experience, apply in one click, and track every application.">
+  <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <h1>HireLoop</h1>
-    <nav>
-      <span data-testid="welcome" hidden></span>
-      <button data-testid="nav-applications" hidden>My applications</button>
-      <button data-testid="logout" hidden>Log out</button>
-    </nav>
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-case" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7Zm0 0 2-3h10v3"/><path d="M16 13.5h.01"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner container">
+      <a class="wordmark" href="#/">HireLoop</a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#/" data-route="jobs" data-testid="nav-jobs">Jobs</a>
+        <a href="#/applications" data-route="applications" data-testid="nav-applications" hidden>My applications</a>
+        <a href="#/recruiter" data-route="recruiter" data-testid="nav-my-jobs" hidden>My postings</a>
+        <a href="#/admin" data-route="admin" data-testid="nav-admin" hidden>Overview</a>
+      </nav>
+      <div class="session">
+        <span class="welcome" data-testid="welcome" hidden></span>
+        <button class="btn btn-on-dark" type="button" data-testid="nav-signin">Sign in</button>
+        <button class="btn btn-on-dark" type="button" data-testid="logout" hidden>Log out</button>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <section id="login-section" data-testid="login-section">
-      <h2>Log in</h2>
-      <form data-testid="login-form">
-        <label>Email <input data-testid="login-email" type="email" required></label>
-        <label>Password <input data-testid="login-password" type="password" required></label>
-        <button data-testid="login-submit" type="submit">Log in</button>
-        <p data-testid="login-error" class="error" role="alert" hidden></p>
-      </form>
-    </section>
+  <main id="main" class="container" tabindex="-1">
 
-    <section id="search-section" data-testid="search-section">
-      <h2>Search jobs</h2>
-      <form data-testid="search-form">
-        <input data-testid="search-keyword" placeholder="Skills, title (e.g. python)">
-        <input data-testid="search-location" placeholder="Location">
-        <input data-testid="search-experience" type="number" min="0" max="50" placeholder="Experience (yrs)">
-        <button data-testid="search-submit" type="submit">Search</button>
-      </form>
-      <p data-testid="result-count"></p>
-      <ul data-testid="job-list" class="job-list"></ul>
-      <div class="pager">
-        <button data-testid="prev-page" disabled>Prev</button>
-        <span data-testid="page-info"></span>
-        <button data-testid="next-page" disabled>Next</button>
+    <!-- Jobs: search, results and (signed out) the account panel -->
+    <div class="view" id="view-jobs" data-view="jobs">
+      <section class="jobs-main" id="search-section" data-testid="search-section" aria-labelledby="jobs-heading">
+        <div class="page-head">
+          <h1 id="jobs-heading">Find your next role</h1>
+          <p class="lede">Search open jobs by skill, city and years of experience.</p>
+        </div>
+
+        <form class="filters" data-testid="search-form" role="search">
+          <label class="field field-grow">
+            <span class="field-label">Keyword</span>
+            <span class="input-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input data-testid="search-keyword" name="q" placeholder="Skill or title, e.g. python" autocomplete="off">
+            </span>
+          </label>
+          <label class="field">
+            <span class="field-label">Location</span>
+            <span class="input-icon">
+              <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+              <input data-testid="search-location" name="location" placeholder="Any city" list="city-list" autocomplete="off">
+            </span>
+          </label>
+          <label class="field field-narrow">
+            <span class="field-label">Experience (years)</span>
+            <input data-testid="search-experience" name="experience" type="number" min="0" max="50" inputmode="numeric" placeholder="Any">
+          </label>
+          <button class="btn btn-primary" data-testid="search-submit" type="submit">Search</button>
+          <datalist id="city-list">
+            <option value="Bengaluru"></option><option value="Pune"></option><option value="Hyderabad"></option>
+            <option value="Noida"></option><option value="Gurugram"></option><option value="Remote"></option>
+          </datalist>
+        </form>
+
+        <div class="results-bar">
+          <p class="result-count" data-testid="result-count" aria-live="polite"></p>
+        </div>
+        <ul class="job-list" data-testid="job-list" aria-label="Search results"></ul>
+        <div class="empty" data-testid="empty-results" hidden>
+          <p>Try a broader keyword, or clear the location and experience filters.</p>
+        </div>
+        <nav class="pager" aria-label="Pagination">
+          <button class="btn btn-secondary" type="button" data-testid="prev-page" disabled>Previous</button>
+          <span class="page-info" data-testid="page-info"></span>
+          <button class="btn btn-secondary" type="button" data-testid="next-page" disabled>Next</button>
+        </nav>
+      </section>
+
+      <aside class="account-panel" id="account-panel" aria-label="Your account">
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button type="button" role="tab" id="tab-login" aria-controls="login-section" aria-selected="true" data-testid="tab-login">Sign in</button>
+          <button type="button" role="tab" id="tab-register" aria-controls="register-section" aria-selected="false" tabindex="-1" data-testid="tab-register">Create account</button>
+        </div>
+
+        <section id="login-section" role="tabpanel" aria-labelledby="tab-login" data-testid="login-section">
+          <p class="panel-note">Sign in to apply to jobs, or to post and manage your own listings.</p>
+          <form class="stack" data-testid="login-form" novalidate>
+            <label class="field">
+              <span class="field-label">Email</span>
+              <input data-testid="login-email" type="email" autocomplete="email" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Password</span>
+              <input data-testid="login-password" type="password" autocomplete="current-password" required>
+            </label>
+            <p class="form-error" data-testid="login-error" role="alert" hidden></p>
+            <button class="btn btn-primary btn-block" data-testid="login-submit" type="submit">Sign in</button>
+          </form>
+        </section>
+
+        <section id="register-section" role="tabpanel" aria-labelledby="tab-register" data-testid="register-section" hidden>
+          <form class="stack" data-testid="register-form" novalidate>
+            <fieldset class="role-choice">
+              <legend class="field-label">I want to</legend>
+              <label class="choice"><input type="radio" name="role" value="seeker" data-testid="register-role-seeker" checked><span>Find a job</span></label>
+              <label class="choice"><input type="radio" name="role" value="recruiter" data-testid="register-role-recruiter"><span>Hire people</span></label>
+            </fieldset>
+            <label class="field">
+              <span class="field-label">Full name</span>
+              <input data-testid="register-name" name="name" autocomplete="name" maxlength="80" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Email</span>
+              <input data-testid="register-email" name="email" type="email" autocomplete="email" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Password</span>
+              <input data-testid="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="pw-hint">
+              <span class="field-hint" id="pw-hint">At least 8 characters.</span>
+            </label>
+            <p class="form-error" data-testid="register-error" role="alert" hidden></p>
+            <button class="btn btn-primary btn-block" data-testid="register-submit" type="submit">Create account</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Job detail -->
+    <section class="view" id="view-job" data-view="job" data-testid="job-detail" hidden aria-labelledby="detail-title">
+      <a class="back-link" href="#/"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>All jobs</a>
+      <div class="detail">
+        <div class="detail-main">
+          <h1 id="detail-title" data-testid="detail-title"></h1>
+          <p class="detail-company" data-testid="detail-company"></p>
+          <p class="closed-note" data-testid="detail-closed" hidden>This job is closed and no longer takes applications.</p>
+          <h2>About the role</h2>
+          <p class="prose" data-testid="detail-description"></p>
+          <h2>Skills</h2>
+          <ul class="tags" data-testid="detail-skills"></ul>
+        </div>
+        <aside class="detail-side">
+          <dl class="facts">
+            <div><dt>Location</dt><dd data-testid="detail-location"></dd></div>
+            <div><dt>Experience</dt><dd data-testid="detail-experience"></dd></div>
+            <div><dt>Salary</dt><dd data-testid="detail-salary"></dd></div>
+            <div><dt>Posted</dt><dd data-testid="detail-posted"></dd></div>
+          </dl>
+          <div class="detail-actions" data-testid="detail-actions"></div>
+        </aside>
       </div>
     </section>
 
-    <section id="applications-section" data-testid="applications-section" hidden>
-      <h2>My applications</h2>
-      <ul data-testid="application-list"></ul>
+    <!-- Seeker: applications -->
+    <section class="view" id="applications-section" data-view="applications" data-testid="applications-section" hidden aria-labelledby="apps-heading">
+      <div class="page-head">
+        <h1 id="apps-heading">My applications</h1>
+        <p class="lede">Every job you applied to and where it stands.</p>
+      </div>
+      <ul class="row-list" data-testid="application-list"></ul>
+      <div class="empty" data-testid="applications-empty" hidden>
+        <p>You haven’t applied to anything yet.</p>
+        <a class="btn btn-primary" href="#/">Search jobs</a>
+      </div>
     </section>
 
-    <div data-testid="toast" class="toast" role="status" hidden></div>
+    <!-- Recruiter: postings -->
+    <section class="view" id="recruiter-section" data-view="recruiter" data-testid="recruiter-section" hidden aria-labelledby="rec-heading">
+      <div class="page-head page-head-row">
+        <div>
+          <h1 id="rec-heading">My postings</h1>
+          <p class="lede">Open and closed jobs you posted, with their applicants.</p>
+        </div>
+        <a class="btn btn-primary" href="#/post" data-testid="post-job-link"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Post a job</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table" data-testid="my-jobs-table">
+          <thead>
+            <tr><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="num">Applicants</th><th scope="col" class="num">Shortlisted</th><th scope="col">Posted</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+          </thead>
+          <tbody data-testid="my-jobs"></tbody>
+        </table>
+      </div>
+      <div class="empty" data-testid="my-jobs-empty" hidden>
+        <p>No postings yet. Your first job shows up in search as soon as you post it.</p>
+        <a class="btn btn-primary" href="#/post">Post a job</a>
+      </div>
+    </section>
+
+    <!-- Recruiter: post or edit a job -->
+    <section class="view" id="job-form-section" data-view="job-form" data-testid="job-form-section" hidden aria-labelledby="form-heading">
+      <a class="back-link" href="#/recruiter"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My postings</a>
+      <div class="page-head"><h1 id="form-heading">Post a job</h1></div>
+      <form class="job-form" data-testid="job-form" novalidate>
+        <label class="field span-2">
+          <span class="field-label">Job title</span>
+          <input name="title" data-testid="job-form-title" maxlength="120" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Company</span>
+          <input name="company" data-testid="job-form-company" maxlength="120" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Location</span>
+          <input name="location" data-testid="job-form-location" maxlength="60" list="city-list" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Minimum experience (years)</span>
+          <input name="min_exp" data-testid="job-form-min-exp" type="number" min="0" max="50" inputmode="numeric" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Maximum experience (years)</span>
+          <input name="max_exp" data-testid="job-form-max-exp" type="number" min="0" max="50" inputmode="numeric" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Salary (lakh per year, optional)</span>
+          <input name="salary_lpa" data-testid="job-form-salary" type="number" min="0" step="0.5" inputmode="decimal">
+        </label>
+        <label class="field">
+          <span class="field-label">Skills</span>
+          <input name="skills" data-testid="job-form-skills" placeholder="python, playwright, sql" aria-describedby="skills-hint">
+          <span class="field-hint" id="skills-hint">Separate with commas. Seekers find the job by these.</span>
+        </label>
+        <label class="field span-2">
+          <span class="field-label">Description</span>
+          <textarea name="description" data-testid="job-form-description" rows="6"></textarea>
+        </label>
+        <p class="form-error span-2" data-testid="job-form-error" role="alert" hidden></p>
+        <div class="form-actions span-2">
+          <button class="btn btn-primary" type="submit" data-testid="job-form-submit">Post job</button>
+          <a class="btn btn-secondary" href="#/recruiter">Cancel</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- Recruiter: applicants for one job -->
+    <section class="view" id="applicants-section" data-view="applicants" data-testid="applicants-section" hidden aria-labelledby="applicants-heading">
+      <a class="back-link" href="#/recruiter"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My postings</a>
+      <div class="page-head">
+        <h1 id="applicants-heading">Applicants</h1>
+        <p class="lede" data-testid="applicants-job"></p>
+      </div>
+      <div class="table-wrap">
+        <table class="table" data-testid="applicants-table">
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Applied</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Decision</span></th></tr>
+          </thead>
+          <tbody data-testid="applicants"></tbody>
+        </table>
+      </div>
+      <div class="empty" data-testid="applicants-empty" hidden>
+        <p>No one has applied yet. Applications appear here as they arrive.</p>
+      </div>
+    </section>
+
+    <!-- Admin: overview -->
+    <section class="view" id="admin-section" data-view="admin" data-testid="admin-section" hidden aria-labelledby="admin-heading">
+      <div class="page-head">
+        <h1 id="admin-heading">Overview</h1>
+        <p class="lede">Live counts from this HireLoop database and the latest quality runs.</p>
+      </div>
+      <div class="admin-grid">
+        <section class="panel" aria-labelledby="platform-heading">
+          <h2 id="platform-heading">Platform</h2>
+          <table class="table table-compact" data-testid="admin-counts">
+            <tbody></tbody>
+          </table>
+        </section>
+        <section class="panel" aria-labelledby="tests-heading">
+          <h2 id="tests-heading">Last test run</h2>
+          <div data-testid="admin-test-run"></div>
+        </section>
+        <section class="panel span-2" aria-labelledby="faults-heading">
+          <h2 id="faults-heading">Fault injection</h2>
+          <div data-testid="admin-faults"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="view" id="view-missing" data-view="missing" hidden aria-labelledby="missing-heading">
+      <div class="page-head">
+        <h1 id="missing-heading" data-testid="missing-heading">Page not found</h1>
+        <p class="lede" data-testid="missing-text">This page doesn’t exist or you don’t have access to it.</p>
+      </div>
+      <a class="btn btn-primary" href="#/">Back to jobs</a>
+    </section>
   </main>
+
+  <div class="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
   <script src="/static/app.js"></script>
 </body>
 </html>

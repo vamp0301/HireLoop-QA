@@ -1,7 +1,9 @@
 """HireLoop: a small job portal API + UI, built as the system under test."""
+import json
 import os
 import re
 import sqlite3
+import xml.etree.ElementTree as ET
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -21,6 +23,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="HireLoop", version="1.0.0", lifespan=lifespan)
 STATIC = Path(__file__).parent / "static"
+REPORTS = Path(__file__).parent.parent / "reports"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
 
 
@@ -65,7 +68,7 @@ class JobIn(BaseModel):
     @model_validator(mode="after")
     def _range(self):
         if self.max_exp < self.min_exp:
-            raise ValueError("max_exp must be >= min_exp")
+            raise ValueError("maximum experience can’t be less than minimum experience")
         return self
 
 
@@ -108,6 +111,36 @@ def get_job_or_404(conn, job_id: int):
     if not row:
         raise HTTPException(404, "job not found")
     return row
+
+
+def get_own_job(conn, job_id: int, user: dict):
+    job = get_job_or_404(conn, job_id)
+    if job["recruiter_id"] != user["id"]:
+        raise HTTPException(403, "not your job")
+    return job
+
+
+def latest_test_run() -> dict | None:
+    """Summary of the last `make test` run, read from its JUnit report."""
+    try:
+        root = ET.parse(REPORTS / "junit.xml").getroot()
+    except (OSError, ET.ParseError):
+        return None
+    suite = root if root.tag == "testsuite" else root.find("testsuite")
+    a = suite.attrib
+    total, failed = int(a["tests"]), int(a["failures"]) + int(a["errors"])
+    skipped = int(a["skipped"])
+    return {"total": total, "passed": total - failed - skipped, "failed": failed,
+            "skipped": skipped, "seconds": round(float(a["time"]), 1),
+            "finished_at": a.get("timestamp")}
+
+
+def latest_fault_check() -> dict | None:
+    """Result of the last `make faults` run."""
+    try:
+        return json.loads((REPORTS / "faults.json").read_text())
+    except (OSError, ValueError):
+        return None
 
 
 # ---------- auth ----------
@@ -176,6 +209,34 @@ def get_job(job_id: int):
         return job_out(get_job_or_404(conn, job_id))
 
 
+@app.put("/api/jobs/{job_id}")
+def update_job(job_id: int, body: JobIn, user: dict = Depends(require_role("recruiter"))):
+    skills = ",".join(s.strip() for s in body.skills if s.strip())
+    with db.connect() as conn:
+        get_own_job(conn, job_id, user)
+        conn.execute(
+            """UPDATE jobs SET title = ?, company = ?, location = ?, min_exp = ?, max_exp = ?,
+                              salary_lpa = ?, skills = ?, description = ? WHERE id = ?""",
+            (body.title, body.company, body.location, body.min_exp, body.max_exp,
+             body.salary_lpa, skills, body.description, job_id),
+        )
+        return job_out(get_job_or_404(conn, job_id))
+
+
+@app.get("/api/me/jobs")
+def my_jobs(user: dict = Depends(require_role("recruiter"))):
+    """The recruiter's own postings, open and closed, with applicant counts by status."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            """SELECT j.*,
+                      COUNT(a.id) AS applicants,
+                      COALESCE(SUM(a.status = 'shortlisted'), 0) AS shortlisted
+               FROM jobs j LEFT JOIN applications a ON a.job_id = j.id
+               WHERE j.recruiter_id = ? GROUP BY j.id ORDER BY j.id DESC""", (user["id"],)
+        ).fetchall()
+    return [job_out(r) for r in rows]
+
+
 @app.patch("/api/jobs/{job_id}/close")
 def close_job(job_id: int, user: dict = Depends(require_role("recruiter"))):
     with db.connect() as conn:
@@ -209,21 +270,20 @@ def apply(job_id: int, user: dict = Depends(require_role("seeker"))):
 def my_applications(user: dict = Depends(require_role("seeker"))):
     with db.connect() as conn:
         rows = conn.execute(
-            """SELECT a.id, a.job_id, a.status, a.created_at, j.title, j.company
+            """SELECT a.id, a.job_id, a.status, a.created_at, j.title, j.company, j.location,
+                      j.is_active
                FROM applications a JOIN jobs j ON j.id = a.job_id
                WHERE a.user_id = ? ORDER BY a.id DESC""", (user["id"],)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [dict(r) | {"is_active": bool(r["is_active"])} for r in rows]
 
 
 @app.get("/api/jobs/{job_id}/applicants")
 def applicants(job_id: int, user: dict = Depends(require_role("recruiter"))):
     with db.connect() as conn:
-        job = get_job_or_404(conn, job_id)
-        if job["recruiter_id"] != user["id"]:
-            raise HTTPException(403, "not your job")
+        get_own_job(conn, job_id, user)
         rows = conn.execute(
-            """SELECT a.id, a.status, u.name, u.email FROM applications a
+            """SELECT a.id, a.status, a.created_at, u.name, u.email FROM applications a
                JOIN users u ON u.id = a.user_id WHERE a.job_id = ? ORDER BY a.id""", (job_id,)
         ).fetchall()
     return [dict(r) for r in rows]
@@ -242,6 +302,26 @@ def update_status(app_id: int, body: StatusIn, user: dict = Depends(require_role
             raise HTTPException(403, "not your job")
         conn.execute("UPDATE applications SET status = ? WHERE id = ?", (body.status, app_id))
     return {"id": app_id, "status": body.status}
+
+
+# ---------- admin ----------
+
+@app.get("/api/admin/stats")
+def admin_stats(_user: dict = Depends(require_role("admin"))):
+    with db.connect() as conn:
+        def counts(sql: str) -> dict:
+            return {k: n for k, n in conn.execute(sql).fetchall()}
+        users = counts("SELECT role, COUNT(*) FROM users GROUP BY role")
+        jobs = counts("SELECT CASE is_active WHEN 1 THEN 'open' ELSE 'closed' END, COUNT(*) "
+                      "FROM jobs GROUP BY is_active")
+        apps = counts("SELECT status, COUNT(*) FROM applications GROUP BY status")
+    return {
+        "users": {r: users.get(r, 0) for r in ("seeker", "recruiter", "admin")},
+        "jobs": {k: jobs.get(k, 0) for k in ("open", "closed")},
+        "applications": {s: apps.get(s, 0) for s in ("applied", "shortlisted", "rejected")},
+        "test_run": latest_test_run(),
+        "fault_check": latest_fault_check(),
+    }
 
 
 # ---------- test support & UI ----------

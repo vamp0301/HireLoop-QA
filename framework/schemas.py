@@ -13,12 +13,12 @@ class UserOut(Strict):
     id: int
     email: str
     name: str
-    role: Literal["seeker", "recruiter"]
+    role: Literal["seeker", "recruiter", "admin"]
 
 
 class TokenOut(Strict):
     token: str
-    role: Literal["seeker", "recruiter"]
+    role: Literal["seeker", "recruiter", "admin"]
     name: str
 
 
@@ -53,6 +53,19 @@ class ApplicationOut(Strict):
     id: int
     job_id: int
     status: Literal["applied", "shortlisted", "rejected"]
+
+
+class MyJobOut(JobOut):
+    applicants: int
+    shortlisted: int
+
+
+class AdminStatsOut(Strict):
+    users: dict[Literal["seeker", "recruiter", "admin"], int]
+    jobs: dict[Literal["open", "closed"], int]
+    applications: dict[Literal["applied", "shortlisted", "rejected"], int]
+    test_run: dict | None
+    fault_check: dict | None
 
 
 class ErrorOut(BaseModel):

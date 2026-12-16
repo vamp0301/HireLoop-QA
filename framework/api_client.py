@@ -39,6 +39,7 @@ class ApiClient:
     def get(self, path, **kw): return self.request("GET", path, **kw)
     def post(self, path, **kw): return self.request("POST", path, **kw)
     def patch(self, path, **kw): return self.request("PATCH", path, **kw)
+    def put(self, path, **kw): return self.request("PUT", path, **kw)
 
     # ----- domain helpers (keep tests readable) -----
 
@@ -59,3 +60,12 @@ class ApiClient:
 
     def close_job(self, job_id: int) -> requests.Response:
         return self.patch(f"/api/jobs/{job_id}/close")
+
+    def update_job(self, job_id: int, **job) -> requests.Response:
+        return self.put(f"/api/jobs/{job_id}", json=job)
+
+    def my_jobs(self) -> requests.Response:
+        return self.get("/api/me/jobs")
+
+    def set_status(self, application_id: int, status: str) -> requests.Response:
+        return self.patch(f"/api/applications/{application_id}", json={"status": status})

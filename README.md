@@ -8,16 +8,16 @@ in this repo so the whole suite runs from a fresh clone with no external setup.
 | Layer | Tooling | What it covers |
 |---|---|---|
 | Unit | pytest | search ranking, filters, pagination, token signing |
-| API | pytest + requests | auth, jobs, applications, 422/401/403/404/409 paths |
+| API | pytest + requests | auth, jobs, editing, applications, admin stats, 422/401/403/404/409 paths |
 | Security | pytest | role checks, IDOR, token tampering, account enumeration, XSS |
 | Contract | Pydantic | every response matches its schema exactly |
 | Database | sqlite3 | what the API stored: hashing, uniqueness, soft deletes |
-| UI | Playwright (Page Object Model) | login, search, filters, pagination, apply flow |
+| UI | Playwright (Page Object Model) | sign-up, login, search, apply, recruiter posting and shortlisting, admin view |
 | Manual / exploratory | Postman + Newman | 12-request collection, 20 assertions |
 | GenAI | Claude API | requirement → structured test cases + pytest skeleton |
 | CI/CD | GitHub Actions + Jenkinsfile | parallel jobs, HTML/JUnit reports, traces on failure |
 
-**106 automated tests, run in parallel in ~1 minute.**
+**126 automated tests, run in parallel in ~1 minute.**
 
 ## Quick start
 
@@ -26,8 +26,22 @@ make install          # venv + dependencies + Chromium
 make test             # full suite in parallel → reports/report.html
 make faults           # prove the suite catches injected bugs (see below)
 make run              # start the app at http://127.0.0.1:8000
+make seed             # add fictional sample users, jobs and applications
+make admin EMAIL=you@example.com NAME="Your Name"   # create an admin account
 make newman           # Postman collection against the running app
 ```
+
+After `make seed`, sign in with any sample account (password `Demo@12345`):
+`seeker@hireloop.test`, `recruiter@hireloop.test` (and `seeker2@`, `recruiter2@`).
+Every company and person in the sample data is fictional and marked "(sample)".
+
+### What the app does
+
+- **Job seekers** create an account, search by keyword, city and experience, open a job's
+  full posting, apply, and follow each application (applied, shortlisted, rejected).
+- **Recruiters** post jobs, edit them, close them, and shortlist or reject applicants.
+- **Admins** (created only with `make admin`) see live platform counts and the results of the
+  last `make test` and `make faults` runs.
 
 Run a slice: `make smoke`, `make ui`, `make api`, or `pytest -m security`.
 Show the browser: `HEADED=1 make ui`, or use `pytest tests/ui --headed --slowmo 300`.
@@ -93,7 +107,7 @@ come back as `clarification` items, not guesses. A person reviews everything bef
 ## Layout
 
 ```
-app/            HireLoop: FastAPI API, SQLite, static UI, fault switches
+app/            HireLoop: FastAPI API, SQLite, static UI, fault switches, cli.py (seed, admin)
 framework/      API client, response schemas, data factories, DB helper, config
 tests/unit      pure logic
 tests/api       functional, security, contract

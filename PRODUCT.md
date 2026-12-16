@@ -49,6 +49,8 @@ tests and a fault-injection check showing the tests catch real regressions.
 - Name: HireLoop, shown as a plain text wordmark (no logo exists).
 - Binding visual constraint from the owner: navy, white and indigo accents; calm SaaS feel in the
   spirit of Linear, Stripe and Vercel; no heavy gradients or decorative animation.
+- Standing preference (chosen Dec 2026): the category-standard SaaS layout played straight,
+  at the polish level of Linear, Stripe and Vercel; no signature visual concept on top.
 
 ## Evidence on Hand
 
