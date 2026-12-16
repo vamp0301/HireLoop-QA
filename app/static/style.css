@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1d3f8f; color: #fff; }
+header h1 { margin: 0; font-size: 1.4rem; }
+nav { display: flex; gap: 12px; align-items: center; }
+main { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+section { background: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+label { display: flex; flex-direction: column; font-size: .85rem; gap: 4px; }
+input { padding: 8px; border: 1px solid #c8ccd4; border-radius: 6px; }
+button { padding: 8px 14px; border: 0; border-radius: 6px; background: #2457d6; color: #fff; cursor: pointer; }
+button:disabled { background: #9aa6c0; cursor: default; }
+.job-list { list-style: none; padding: 0; }
+.job-list li { border: 1px solid #e3e6ec; border-radius: 6px; padding: 12px; margin-bottom: 8px; }
+.job-list h3 { margin: 0 0 4px; }
+.skills { color: #566; font-size: .9rem; }
+.pager { display: flex; gap: 12px; align-items: center; }
+.error { color: #b42318; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: #1d2330; color: #fff; padding: 10px 16px; border-radius: 6px; }
+.toast.error { background: #b42318; }

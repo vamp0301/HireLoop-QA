@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HireLoop – Find your next job</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>HireLoop</h1>
+    <nav>
+      <span data-testid="welcome" hidden></span>
+      <button data-testid="nav-applications" hidden>My applications</button>
+      <button data-testid="logout" hidden>Log out</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="login-section" data-testid="login-section">
+      <h2>Log in</h2>
+      <form data-testid="login-form">
+        <label>Email <input data-testid="login-email" type="email" required></label>
+        <label>Password <input data-testid="login-password" type="password" required></label>
+        <button data-testid="login-submit" type="submit">Log in</button>
+        <p data-testid="login-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="search-section" data-testid="search-section">
+      <h2>Search jobs</h2>
+      <form data-testid="search-form">
+        <input data-testid="search-keyword" placeholder="Skills, title (e.g. python)">
+        <input data-testid="search-location" placeholder="Location">
+        <input data-testid="search-experience" type="number" min="0" max="50" placeholder="Experience (yrs)">
+        <button data-testid="search-submit" type="submit">Search</button>
+      </form>
+      <p data-testid="result-count"></p>
+      <ul data-testid="job-list" class="job-list"></ul>
+      <div class="pager">
+        <button data-testid="prev-page" disabled>Prev</button>
+        <span data-testid="page-info"></span>
+        <button data-testid="next-page" disabled>Next</button>
+      </div>
+    </section>
+
+    <section id="applications-section" data-testid="applications-section" hidden>
+      <h2>My applications</h2>
+      <ul data-testid="application-list"></ul>
+    </section>
+
+    <div data-testid="toast" class="toast" role="status" hidden></div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

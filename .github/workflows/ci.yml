@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-api-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Unit, API, contract and DB tests
+        run: pytest tests/unit tests/api tests/db -n auto --html=reports/api.html --self-contained-html
+      - name: Fault injection (every known bug must be caught)
+        run: python scripts/fault_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-report, path: reports/ }
+
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Playwright UI tests
+        run: >
+          pytest tests/ui -n 2 --html=reports/ui.html --self-contained-html
+          --screenshot only-on-failure --tracing retain-on-failure --output reports/artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ui-report, path: reports/ }
+
+  postman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Start HireLoop
+        run: |
+          HIRELOOP_DB=/tmp/ci.db uvicorn app.main:app --port 8000 &
+          timeout 30 bash -c 'until curl -sf localhost:8000/health; do sleep 1; done'
+      - name: Newman
+        run: npx -y newman run postman/HireLoop.postman_collection.json --env-var baseUrl=http://127.0.0.1:8000

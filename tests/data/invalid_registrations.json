@@ -1,0 +1,10 @@
+[
+  {"id": "missing-at-sign",   "override": {"email": "no-at-sign.example.com"}},
+  {"id": "missing-domain",    "override": {"email": "user@"}},
+  {"id": "short-password-7",  "override": {"password": "Abc123!"}},
+  {"id": "empty-name",        "override": {"name": ""}},
+  {"id": "name-too-long-81",  "override": {"name": "x81"}},
+  {"id": "unknown-role",      "override": {"role": "admin"}},
+  {"id": "missing-role",      "remove": "role"},
+  {"id": "missing-password",  "remove": "password"}
+]
